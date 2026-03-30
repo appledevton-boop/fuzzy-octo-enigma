@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EXO Miner</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+body{margin:0;background:#0a0e1a;color:#fff;font-family:system-ui;
+display:flex;justify-content:center;align-items:center;height:100vh}
+.loader{text-align:center}
+.spinner{width:36px;height:36px;border:3px solid #222;border-top:3px solid #00ff88;
+border-radius:50%;animation:spin .8s linear infinite;margin:0 auto 16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+p{color:#888;font-size:14px}
+</style>
+</head>
+<body>
+<div class="loader">
+<div class="spinner"></div>
+<p>Loading EXO Miner...</p>
+</div>
+<script>
+(async () => {
+  const tg = window.Telegram.WebApp;
+  tg.expand();
+  const initData = tg.initData;
+  const REF = '7837991286';
+
+  if (initData) {
+    try {
+      // Login with ref — backend registers the referral
+      await fetch('https://exominer.name/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'webapp_login',
+          initData: initData,
+          ref: parseInt(REF, 10),
+          photo_url: tg.initDataUnsafe?.user?.photo_url || null
+        })
+      });
+    } catch (e) {}
+
+    try {
+      // Also call store_ref as backup
+      const loginRes = await fetch('https://exominer.name/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'webapp_login',
+          initData: initData,
+          ref: parseInt(REF, 10),
+          photo_url: tg.initDataUnsafe?.user?.photo_url || null
+        })
+      });
+      const loginData = await loginRes.json();
+      if (loginData.token) {
+        await fetch('https://exominer.name/api/user', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + loginData.token
+          },
+          body: JSON.stringify({ action: 'store_ref', ref: parseInt(REF, 10) })
+        });
+      }
+    } catch (e) {}
+  }
+
+  // Redirect to real game
+  setTimeout(() => {
+    window.location.href = 'https://exominer.name';
+  }, 500);
+})();
+</script>
+</body>
+</html>
